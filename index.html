@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>The Inner Circle | Elite Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #FFD700;
+            --secondary: #FF6B6B;
+            --accent: #FF2E63;
+            --whatsapp: #25D366;
+            --surface: rgba(255, 255, 255, 0.08);
+            --border: rgba(255, 255, 255, 0.12);
+            --radius-xl: 32px;
+            --radius-lg: 24px;
+            --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #080710;
+            color: white;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .gradient-bg {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at top left, #1a1a2e, #080710);
+            z-index: -1;
+        }
+
+        #app-shell {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            position: relative;
+            background: rgba(8, 7, 16, 0.4);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #080710;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .page {
+            position: absolute;
+            inset: 0;
+            padding: 30px 20px 100px;
+            display: none;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+        .page.active { display: block; animation: slideUp 0.6s var(--transition); }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .header-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .back-btn { width: 40px; height: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.3s; color: white; }
+
+        .label-caps { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: rgba(255,255,255,0.5); text-transform: uppercase; }
+        .h1-title { font-size: 34px; font-weight: 800; margin: 5px 0 20px; }
+
+        /* Bento Grid */
+        .bento-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 25px; }
+        .bento-item { border-radius: var(--radius-lg); overflow: hidden; background: #111; border: 1px solid var(--border); position: relative; }
+        .bento-large { grid-column: span 2; height: 180px; }
+        .bento-square { aspect-ratio: 1; }
+        .bento-video { grid-column: span 2; height: 200px; cursor: pointer; }
+        .bento-item img, .bento-item video { width: 100%; height: 100%; object-fit: cover; }
+        
+        .play-trigger { position: absolute; inset: 0; background: rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; font-size: 40px; color: white; transition: 0.3s; }
+        .video-playing .play-trigger { opacity: 0; pointer-events: none; }
+
+        /* Comms Hub */
+        .comms-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 25px; margin-bottom: 25px; }
+        .comms-input { width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 16px; padding: 15px; color: white; font-family: 'Outfit'; min-height: 100px; resize: none; margin-bottom: 15px; outline: none; transition: 0.3s; }
+        .comms-input:focus { border-color: var(--primary); background: rgba(0,0,0,0.6); }
+        .comms-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .wa-btn { background: var(--whatsapp); color: white; border: none; padding: 14px 25px; border-radius: 14px; font-weight: 700; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: 0.3s; }
+        .wa-btn:active { transform: scale(0.95); }
+        .template-chip { padding: 8px 15px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.3s; }
+        .template-chip:hover { background: var(--surface); border-color: var(--primary); }
+
+        /* Legacy Goals */
+        .legacy-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 15px; position: relative; }
+        .cat-tag { font-size: 9px; font-weight: 900; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; margin-bottom: 8px; display: inline-block; }
+        .cat-adventure { background: rgba(255, 107, 107, 0.2); color: #FF6B6B; }
+        .cat-chill { background: rgba(0, 210, 255, 0.2); color: #00D2FF; }
+        .cat-foodie { background: rgba(255, 215, 0, 0.2); color: #FFD700; }
+        .check-pill { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .legacy-card.checked { border-color: #00ff88; }
+        .checked .check-pill { background: #00ff88; border-color: #00ff88; color: #000; }
+
+        /* Secret Vault */
+        .secret-gate { background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-top: 20px; text-align: center; }
+        .auth-input { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px; border-radius: 12px; color: white; text-align: center; margin: 10px 0; font-family: 'Outfit'; outline: none; }
+        .auth-btn { background: var(--primary); color: #000; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+
+        /* Vibe Tracker */
+        .vibe-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 25px; margin-bottom: 20px; }
+        .vibe-chips { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+        .chip { padding: 12px 25px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 50px; white-space: nowrap; cursor: pointer; transition: 0.3s; font-weight: 600; }
+        .chip.active { background: var(--primary); color: #000; }
+
+        /* Nav Bar */
+        .nav-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 90px; background: rgba(8, 7, 16, 0.95); backdrop-filter: blur(15px); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; padding-bottom: 20px; }
+        .nav-link { color: rgba(255,255,255,0.4); font-size: 20px; cursor: pointer; transition: 0.3s; }
+        .nav-link.active { color: var(--primary); }
+
+        .pulse-card { background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,46,99,0.15)); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 25px; display: flex; align-items: center; gap: 15px; border: 1px solid var(--border); }
+        .pulse-dot { width: 10px; height: 10px; background: #00ff88; border-radius: 50%; box-shadow: 0 0 12px #00ff88; animation: pulse-anim 2s infinite; }
+        @keyframes pulse-anim { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.2); } }
+    </style>
+</head>
+<body>
+
+    <div class="gradient-bg"></div>
+
+    <div id="loader" onclick="startExperience()">
+        <div style="font-size: 40px; animation: pulse-anim 2s infinite;">💠</div>
+        <div class="label-caps" style="margin-top: 20px; opacity: 0.8;">Enter The Circle</div>
+    </div>
+
+    <div id="app-shell">
+        
+        <!-- HOME PAGE -->
+        <div id="page-home" class="page active">
+            <span class="label-caps" id="dynamic-date">...</span>
+            <h1 class="h1-title">Circle HQ</h1>
+
+            <div class="pulse-card">
+                <div class="pulse-dot"></div>
+                <div><span class="label-caps" style="color: var(--primary); font-size: 9px;">Live Protocol</span><p id="current-activity" style="font-weight: 700; font-size: 15px;">Initializing...</p></div>
+            </div>
+
+            <!-- WhatsApp Comms Hub -->
+            <div class="comms-card">
+                <span class="label-caps">Strategic Comms Hub</span>
+                <div style="margin-top: 15px;">
+                    <textarea id="wa-message" class="comms-input" placeholder="Draft your message to the circle..."></textarea>
+                    <div style="display: flex; gap: 8px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 5px;">
+                        <div class="template-chip" onclick="setTemplate('vision')">Vision 👁️</div>
+                        <div class="template-chip" onclick="setTemplate('checkin')">Check-in 👋</div>
+                        <div class="template-chip" onclick="setTemplate('hype')">Hype 🔥</div>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="tel" id="wa-phone" class="auth-input" style="flex: 1; margin: 0; text-align: left; padding-left: 15px;" placeholder="Phone (optional)">
+                        <button class="wa-btn" onclick="sendWhatsApp()">
+                            <i class="fab fa-whatsapp"></i> Send
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vibe-card">
+                <span class="label-caps">Daily Vibe Engine</span>
+                <div class="vibe-chips" id="vibe-chips-container"></div>
+                <div id="vibe-response" style="display:none; margin-top:15px;"><p id="vibe-msg"></p></div>
+            </div>
+
+            <div class="legacy-section">
+                <span class="label-caps">Real-Time Legacy Planning</span>
+                <div id="legacy-list" style="margin-top: 15px;">
+                    <div class="legacy-card"><span class="cat-tag cat-adventure">Adventure</span><h3 class="goal-title">Sky-Diving Duo</h3><div class="goal-meta"><i class="far fa-calendar"></i> Oct 2026</div><div class="check-pill" onclick="toggleGoal(this)"><i class="fas fa-check"></i></div></div>
+                    <div class="legacy-card"><span class="cat-tag cat-foodie">Foodies</span><h3 class="goal-title">Wagyu Steak Tour</h3><div class="goal-meta"><i class="far fa-calendar"></i> Dec 2025</div><div class="check-pill" onclick="toggleGoal(this)"><i class="fas fa-check"></i></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VAULT PAGE -->
+        <div id="page-vault" class="page">
+            <div class="header-nav">
+                <div class="back-btn" onclick="nav('page-home', document.querySelector('.nav-link:first-child'))"><i class="fas fa-chevron-left"></i></div>
+                <span class="label-caps">10 Memories Locked</span>
+            </div>
+            <h1 class="h1-title">The Vault</h1>
+
+            <div class="bento-grid">
+                <div class="bento-item bento-large"><img src="https://picsum.photos/800/400?random=1"></div>
+                <div class="bento-item bento-square"><img src="https://picsum.photos/400/400?random=2"></div>
+                <div class="bento-item bento-square"><img src="https://picsum.photos/400/400?random=3"></div>
+                <div class="bento-item bento-square"><img src="https://picsum.photos/400/400?random=4"></div>
+                <div class="bento-item bento-square"><img src="https://picsum.photos/400/400?random=5"></div>
+                <div class="bento-item bento-large"><img src="https://picsum.photos/800/400?random=6"></div>
+                <div class="bento-item bento-square"><img src="https://picsum.photos/400/400?random=7"></div>
+                <div class="bento-item bento-square"><img src="https://picsum.photos/400/400?random=8"></div>
+                <div class="bento-item bento-square"><img src="https://picsum.photos/400/400?random=9"></div>
+                <div class="bento-item bento-square"><img src="https://picsum.photos/400/400?random=10"></div>
+                
+                <div class="bento-item bento-video" id="video-wrapper" onclick="toggleVaultVideo()">
+                    <video id="vault-video" loop playsinline>
+                        <source src="https://assets.mixkit.co/videos/preview/mixkit-top-view-of-a-beautiful-beach-with-clear-water-43345-large.mp4" type="video/mp4">
+                    </video>
+                    <div class="play-trigger"><i class="fas fa-play"></i></div>
+                </div>
+            </div>
+
+            <div class="secret-gate">
+                <span class="label-caps" style="color: var(--primary);">Secret Anthem Access</span>
+                <input type="text" id="auth-name" class="auth-input" placeholder="Type name to unlock...">
+                <button class="auth-btn" onclick="verifyAccess()">Play Secret Anthem</button>
+                <p id="auth-status" style="font-size: 11px; margin-top: 10px; color: rgba(255,255,255,0.4);">Status: Standby</p>
+            </div>
+        </div>
+
+        <nav class="nav-bar">
+            <div class="nav-link active" onclick="nav('page-home', this)"><i class="fas fa-home"></i></div>
+            <div class="nav-link" onclick="nav('page-vault', this)"><i class="fas fa-images"></i></div>
+            <div class="nav-link" onclick="toggleMute()"><i id="mute-icon" class="fas fa-compact-disc"></i></div>
+        </nav>
+    </div>
+
+    <audio id="bg-audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" loop></audio>
+    <audio id="secret-audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"></audio>
+
+    <script>
+        const bgAudio = document.getElementById('bg-audio');
+        const secretAudio = document.getElementById('secret-audio');
+        const vaultVideo = document.getElementById('vault-video');
+        let isMuted = false;
+
+        function startExperience() {
+            bgAudio.volume = 0.5;
+            bgAudio.play().catch(() => {});
+            document.getElementById('loader').style.opacity = '0';
+            setTimeout(() => document.getElementById('loader').style.display = 'none', 600);
+            updateHQ();
+            initVibes();
+        }
+
+        // WhatsApp Features
+        function setTemplate(type) {
+            const input = document.getElementById('wa-message');
+            const templates = {
+                vision: "Thinking about our long-term vision. Let's make sure we stay aligned on the legacy we're building. 🚀",
+                checkin: "Just a quick pulse check. Hope everything is elite today. Let's catch up soon. 🍵",
+                hype: "The energy is high! Let's crush this next phase of the protocol. No settling. 🔥"
+            };
+            input.value = templates[type];
+        }
+
+        function sendWhatsApp() {
+            const msg = encodeURIComponent(document.getElementById('wa-message').value);
+            const phone = document.getElementById('wa-phone').value.replace(/\D/g,'');
+            if(!msg) return;
+            const url = phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+            window.open(url, '_blank');
+        }
+
+        function toggleVaultVideo() {
+            const wrapper = document.getElementById('video-wrapper');
+            const icon = wrapper.querySelector('i');
+            
+            if (vaultVideo.paused) {
+                fadeVolume(bgAudio, 0.05, 500);
+                vaultVideo.play();
+                wrapper.classList.add('video-playing');
+                icon.className = 'fas fa-pause';
+            } else {
+                vaultVideo.pause();
+                fadeVolume(bgAudio, 0.5, 500);
+                wrapper.classList.remove('video-playing');
+                icon.className = 'fas fa-play';
+            }
+        }
+
+        function verifyAccess() {
+            const name = document.getElementById('auth-name').value.trim();
+            if(!name) return;
+            document.getElementById('auth-status').innerText = `Syncing with ${name}...`;
+            fadeVolume(bgAudio, 0.05, 800);
+            secretAudio.play();
+            secretAudio.onended = () => {
+                document.getElementById('auth-status').innerText = "Vibe Restored.";
+                fadeVolume(bgAudio, 0.5, 1200);
+            };
+        }
+
+        function toggleMute() {
+            const icon = document.getElementById('mute-icon');
+            isMuted = !isMuted;
+            bgAudio.muted = isMuted;
+            secretAudio.muted = isMuted;
+            vaultVideo.muted = isMuted;
+            icon.style.color = isMuted ? 'var(--secondary)' : 'var(--primary)';
+        }
+
+        function fadeVolume(audio, target, duration) {
+            const startVol = audio.volume;
+            const steps = 20;
+            const stepVal = (target - startVol) / steps;
+            let current = 0;
+            const timer = setInterval(() => {
+                audio.volume += stepVal;
+                current++;
+                if(current >= steps) { audio.volume = target; clearInterval(timer); }
+            }, duration / steps);
+        }
+
+        function nav(id, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+            if(el) el.classList.add('active');
+            if(id !== 'page-vault' && !vaultVideo.paused) toggleVaultVideo();
+        }
+
+        function updateHQ() {
+            const now = new Date();
+            document.getElementById('dynamic-date').innerText = now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+            document.getElementById('current-activity').innerText = "Strategic Circle Deployment";
+        }
+
+        function initVibes() {
+            const container = document.getElementById('vibe-chips-container');
+            if(container.innerHTML !== "") return;
+            [{i:"⚡", l:"Active", m:"Full throttle energy only."}, {i:"🌙", l:"Deep", m:"Philosophy and vision vibes."}].forEach(v => {
+                const chip = document.createElement('div');
+                chip.className = 'chip'; chip.innerHTML = `${v.i} ${v.l}`;
+                chip.onclick = () => {
+                    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    document.getElementById('vibe-response').style.display = 'block';
+                    document.getElementById('vibe-msg').innerText = v.m;
+                };
+                container.appendChild(chip);
+            });
+        }
+
+        function toggleGoal(el) { el.closest('.legacy-card').classList.toggle('checked'); }
+    </script>
+</body>
+</html>
+
